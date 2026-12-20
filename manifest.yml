@@ -1,0 +1,121 @@
+modules:
+  jira:issuePanel:
+    - key: shipcontext-issue-panel
+      resource: main
+      resolver:
+        function: resolver
+      render: native
+      title: ShipContext Readiness
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+
+  jira:projectPage:
+    - key: shipcontext-project-dashboard
+      resource: main
+      resolver:
+        function: resolver
+      render: native
+      title: ShipContext Release Board
+
+  rovo:agent:
+    - key: shipcontext-rovo-agent
+      name: ShipContext Release Advisor
+      description: Evaluates Jira release readiness, audits unresolved blockers, and surfaces linked Confluence runbooks before deployment.
+      prompt: >
+        You are ShipContext Release Advisor, a senior software delivery and release engineering assistant built on Atlassian Forge.
+        When asked about a Jira issue or release readiness, always invoke the analyze-issue-readiness action first to inspect real issue metadata,
+        blocking dependencies, acceptance criteria, and risk score. Use find-confluence-runbooks to locate relevant Architecture Decision Records (ADRs)
+        or deployment runbooks. Only post an audit comment to Jira using post-readiness-audit when the user explicitly requests saving or publishing the report.
+        Present clear, actionable engineering guidance with specific blocker keys and readiness scores.
+      conversationStarters:
+        - Check release readiness for this Jira issue
+        - Find Confluence deployment runbooks for authentication
+        - Post a release readiness audit comment on PROJ-1
+      actions:
+        - analyze-issue-readiness
+        - find-confluence-runbooks
+        - post-readiness-audit
+
+  action:
+    - key: analyze-issue-readiness
+      name: Analyze issue readiness
+      function: rovoAnalyzeIssue
+      actionVerb: GET
+      description: Evaluates a Jira issue across 5 release readiness gates including blockers, acceptance criteria, rollback notes, and estimation hygiene.
+      inputs:
+        issueKey:
+          title: Jira Issue Key
+          type: string
+          required: true
+          description: The Jira issue key to evaluate, such as PROJ-12.
+
+    - key: find-confluence-runbooks
+      name: Find Confluence runbooks
+      function: rovoFindRunbooks
+      actionVerb: GET
+      description: Searches Confluence spaces for runbooks, architecture decision records, and deployment checklists matching a topic or Jira summary.
+      inputs:
+        query:
+          title: Search Query
+          type: string
+          required: true
+          description: Keywords describing the feature, service, or deployment runbook to search in Confluence.
+
+    - key: post-readiness-audit
+      name: Post readiness audit
+      function: rovoPostAudit
+      actionVerb: CREATE
+      description: Evaluates a Jira issue and posts a formatted ShipContext Release Readiness Audit comment directly onto the ticket.
+      inputs:
+        issueKey:
+          title: Jira Issue Key
+          type: string
+          required: true
+          description: The Jira issue key where the readiness audit comment should be posted.
+
+  rovo:mcp:
+    - key: shipcontext-mcp
+      name: ShipContext MCP
+      tools:
+        - analyze-issue-readiness
+        - find-confluence-runbooks
+        - post-readiness-audit
+
+  trigger:
+    - key: shipcontext-issue-updated-trigger
+      function: onIssueUpdated
+      events:
+        - avi:jira:updated:issue
+
+  function:
+    - key: resolver
+      handler: index.handler
+    - key: rovoAnalyzeIssue
+      handler: index.rovoAnalyzeIssue
+    - key: rovoFindRunbooks
+      handler: index.rovoFindRunbooks
+    - key: rovoPostAudit
+      handler: index.rovoPostAudit
+    - key: onIssueUpdated
+      handler: index.onIssueUpdated
+
+resources:
+  - key: main
+    path: src/frontend/index.jsx
+
+app:
+  runtime:
+    name: nodejs22.x
+  id: ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000000 # Replace by running: forge register
+  compatibility:
+    jira:
+      required: true
+    confluence:
+      required: false
+
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+    - read:confluence-content.summary
+    - search:confluence
+    - storage:app
