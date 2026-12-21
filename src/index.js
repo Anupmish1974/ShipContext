@@ -1,4 +1,4 @@
-const Resolver = require('@forge/resolver');
+const { default: Resolver } = require('@forge/resolver');
 const {
   runIssueAudit,
   fetchProjectReadinessBoard,

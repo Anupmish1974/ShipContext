@@ -105,7 +105,7 @@ resources:
 app:
   runtime:
     name: nodejs22.x
-  id: ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000000 # Replace by running: forge register
+  id: ari:cloud:ecosystem::app/df56f5be-f896-456c-b051-d8a5ac025f5f # Replace by running: forge register
   compatibility:
     jira:
       required: true
